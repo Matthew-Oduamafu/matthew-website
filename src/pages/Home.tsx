@@ -102,22 +102,23 @@ export default function Home() {
       <main id="main">
         {/* ============================================================ HERO */}
         <section className="relative overflow-hidden pb-8 pt-10 sm:pt-14">
-          {/* oversized ghost wordmark */}
-          <div className={`${WRAP} pointer-events-none absolute inset-x-0 top-10 select-none sm:top-14`} aria-hidden="true">
-            <p className="ghost-name whitespace-nowrap text-center text-[10vw] lg:text-[8rem]">
+          <div className={WRAP}>
+            {/* oversized ghost wordmark, on its own band above the row */}
+            <p
+              aria-hidden="true"
+              className="ghost-name whitespace-nowrap text-center text-[10.5vw] lg:text-[8.5rem]"
+            >
               Matthew Oduamafu
             </p>
-          </div>
 
-          <div className={`${WRAP} relative`}>
-            <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-6">
+            <div className="mt-10 grid items-start gap-8 lg:mt-14 lg:grid-cols-[1.25fr_2fr_1.55fr] lg:gap-7">
               {/* portrait — first on small screens */}
-              <div className="order-1 lg:order-2 lg:col-span-4 lg:col-start-5 lg:pt-8">
-                <div className="relative mx-auto w-full max-w-[400px]">
+              <div className="order-1 lg:order-2">
+                <div className="relative mx-auto w-full max-w-[470px]">
                   <img
                     src="/img/matthew-cutout.webp"
                     srcSet="/img/matthew-cutout.webp 480w, /img/matthew-cutout@2x.webp 960w"
-                    sizes="(min-width:1024px) 400px, 85vw"
+                    sizes="(min-width:1024px) 470px, 88vw"
                     width={960}
                     height={960}
                     alt="Portrait of Matthew Oduamafu"
@@ -128,7 +129,7 @@ export default function Home() {
               </div>
 
               {/* left card */}
-              <div className="order-2 lg:order-1 lg:col-span-4 lg:pt-28">
+              <div className="order-2 lg:order-1 lg:pt-10">
                 <div className="rounded-[22px] bg-surface p-6">
                   <h2 className="font-heading text-[22px] font-semibold leading-[1.2] text-ink">
                     Let's Build Something
@@ -146,7 +147,7 @@ export default function Home() {
               </div>
 
               {/* right pitch */}
-              <div className="order-3 lg:col-span-4 lg:pt-28">
+              <div className="order-3 lg:pt-10">
                 <h1 className="font-heading text-[26px] font-semibold leading-[1.18] text-ink sm:text-[30px]">
                   Engineering That Runs From
                   <br />
