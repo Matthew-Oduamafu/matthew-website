@@ -112,25 +112,18 @@ export default function Home() {
           <div className={`${WRAP} relative`}>
             <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-6">
               {/* portrait — first on small screens */}
-              <div className="order-1 lg:order-2 lg:col-span-4 lg:col-start-5 lg:pt-16">
-                <div className="mx-auto w-full max-w-[380px] overflow-hidden rounded-[24px] bg-surface">
-                  <picture>
-                    <source
-                      type="image/webp"
-                      srcSet="/img/matthew-portrait.webp 420w, /img/matthew-portrait@2x.webp 840w"
-                      sizes="(min-width:1024px) 380px, 85vw"
-                    />
-                    <img
-                      src="/img/matthew-portrait.jpg"
-                      srcSet="/img/matthew-portrait.jpg 420w, /img/matthew-portrait@2x.jpg 840w"
-                      sizes="(min-width:1024px) 380px, 85vw"
-                      width={840}
-                      height={1050}
-                      alt="Portrait of Matthew Oduamafu"
-                      fetchPriority="high"
-                      className="h-full w-full object-cover"
-                    />
-                  </picture>
+              <div className="order-1 lg:order-2 lg:col-span-4 lg:col-start-5 lg:pt-8">
+                <div className="relative mx-auto w-full max-w-[400px]">
+                  <img
+                    src="/img/matthew-cutout.webp"
+                    srcSet="/img/matthew-cutout.webp 480w, /img/matthew-cutout@2x.webp 960w"
+                    sizes="(min-width:1024px) 400px, 85vw"
+                    width={960}
+                    height={960}
+                    alt="Portrait of Matthew Oduamafu"
+                    fetchPriority="high"
+                    className="relative w-full object-contain [mask-image:linear-gradient(to_bottom,#000_86%,transparent_100%)]"
+                  />
                 </div>
               </div>
 
