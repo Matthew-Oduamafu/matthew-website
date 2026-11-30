@@ -1,74 +1,343 @@
 import { useEffect, useState } from 'react';
-import { useLocation, Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
-  ArrowUpRight, Calendar, MapPin, TrendingUp,
-  Award, Building2, Sprout, Layers,
+  Mail, Phone, ArrowRight, ArrowUpRight, GraduationCap, Rocket,
+  Cpu, CircuitBoard, Server, Calendar, MapPin, ExternalLink,
+  Gauge, Wrench, Award, Building2, Sprout, Layers,
+  Database, Radio, HardDrive, Braces, Boxes,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { SectionLabel, Marked, Squiggle, DoodleArrow, Pill } from '@/components/kit';
-import { accents, type Icon } from '@/lib/accents';
+import { accents, type Icon, type AccentKey } from '@/lib/accents';
 import { VERDIQ_URL, GITHUB_URL, LINKEDIN_URL } from '@/data/site';
-import { disciplines, projects, experience, education, skills } from '@/data/home';
-import { certificates, certGroups } from '@/data/certificates';
 
-const WRAP = 'mx-auto w-full max-w-[1240px] px-6';
+/* ------------------------------------------------------------------ *
+ *  SITE DATA
+ *  Everything below drives the page. To add a project, a role, or a
+ *  qualification, add an object to the matching array — no JSX edits.
+ * ------------------------------------------------------------------ */
 
-/* Three figures that are all verifiable from the work itself. */
-const facts: { icon: Icon; body: React.ReactNode }[] = [
+
+const disciplines: {
+  icon: Icon; accent: AccentKey; title: string; body: string; stack: string[];
+}[] = [
   {
-    icon: TrendingUp,
-    body: (
-      <>
-        The e-commerce APIs I built at Hubtel carry <b className="text-primary">100K+ requests a day</b>,
-        with response times cut <b className="text-primary">25%</b> by a Redis caching layer.
-      </>
-    ),
+    icon: CircuitBoard,
+    accent: 'emerald',
+    title: 'Hardware & PCB Design',
+    body:
+      'Schematic capture and multi-layer board layout in KiCad — power paths, battery charging and protection, signal integrity, and design-for-manufacture against real fab constraints.',
+    stack: ['KiCad', '4-Layer PCB', 'Li-Po / BMS', 'DFM & DRC'],
   },
   {
-    icon: Layers,
-    body: (
-      <>
-        My STM32 toolkit pulls <b className="text-primary">477 registers</b> out of a{' '}
-        <b className="text-primary">1,384-page</b> reference manual — parsed in the browser, with no backend.
-      </>
-    ),
+    icon: Cpu,
+    accent: 'blue',
+    title: 'Embedded & Firmware',
+    body:
+      'Bare-metal and HAL firmware on STM32 and ESP32 — DMA-driven peripherals, RTOS task design, sensor drivers, and machine learning small enough to run on the microcontroller itself.',
+    stack: ['STM32 / ESP32', 'FreeRTOS', 'I²C · SPI · UART', 'TinyML'],
   },
   {
-    icon: Building2,
-    body: (
-      <>
-        The ESP32-C3 sensor board is a <b className="text-primary">4-layer</b> design routed to{' '}
-        <b className="text-primary">0.127 mm</b> track and space, inside standard fab limits.
-      </>
-    ),
+    icon: Server,
+    accent: 'violet',
+    title: 'Software & Cloud Architecture',
+    body:
+      'Four years building production backends in C#/.NET, Java and Python — service boundaries, caching and messaging, and APIs that hold up at over 100,000 requests a day.',
+    stack: ['.NET · Spring Boot', 'Redis · Kafka', 'PostgreSQL', 'AWS · Azure · GCP'],
+  },
+  {
+    icon: Rocket,
+    accent: 'amber',
+    title: 'Research & Venture Building',
+    body:
+      'MSc research in embedded intelligence, and founding Verdiq — turning engineering into a manufacturable product, a supply chain, and a business that reaches the farmers it was designed for.',
+    stack: ['MSc Mechatronics', 'Edge AI', 'Product Strategy', 'Manufacturing'],
   },
 ];
 
-const featuredCerts = [
-  'UC-9f5fa398-bf06-4201-bc00-fe28a02dc7e9',
-  'UC-44f5593c-d7d1-4dd6-8cef-8b2a901adeb0',
-  'UC-dc8125b6-5424-4334-9b70-873bfe917724',
+/* --- To showcase a new repo, copy one block and edit the fields. --- */
+const projects: {
+  title: string; domain: string; blurb: string; repo: string;
+  language: string; tags: string[]; icon: Icon; accent: AccentKey;
+}[] = [
+  {
+    title: 'BME280 / BMP280 Driver',
+    domain: 'Firmware',
+    blurb:
+      'A reusable, HAL-friendly I²C driver for Bosch environmental sensors. Handle-based API, configurable oversampling and IIR filtering, altitude computation, and no dependencies beyond two files you drop into an STM32 project.',
+    repo: 'https://github.com/Matthew-Oduamafu/bme280_bmp280_sensor_driver',
+    language: 'C',
+    tags: ['STM32 HAL', 'I²C', 'Sensor Driver', 'Portable'],
+    icon: Gauge,
+    accent: 'blue',
+  },
+  {
+    title: 'ESP32 IoT Board',
+    domain: 'Hardware',
+    blurb:
+      'A 4-layer IoT board designed from scratch in KiCad around the ESP32-C3-WROOM: BME280 environmental sensing, a microphone, MCP73871 Li-Po charging and USB-C. Schematics, layout and 3D renders are all in the repo.',
+    repo: 'https://github.com/Matthew-Oduamafu/ESP32-IoT-Project',
+    language: 'KiCad',
+    tags: ['ESP32-C3', '4-Layer PCB', 'USB-C', 'Battery Charging'],
+    icon: CircuitBoard,
+    accent: 'emerald',
+  },
+  {
+    title: 'Web.ControllerApi.Template',
+    domain: 'Backend',
+    blurb:
+      'An opinionated ASP.NET Core API template that removes the first day of boilerplate — service registration, EF Core context, the repository pattern, standardised responses and centralised error handling, wired up and ready.',
+    repo: 'https://github.com/Matthew-Oduamafu/Web.ControllerApi.Template',
+    language: 'C#',
+    tags: ['ASP.NET Core', 'EF Core', 'Repository Pattern', 'Project Template'],
+    icon: Server,
+    accent: 'violet',
+  },
+  {
+    title: 'STM32 SVD Downloader',
+    domain: 'Developer Tooling',
+    blurb:
+      'A VS Code extension that fetches the right STM32 System View Description file by part number or family and wires it into your launch configuration — so peripheral registers are readable the next time you attach a debugger.',
+    repo: 'https://github.com/Matthew-Oduamafu/stm32-svd-downloader',
+    language: 'JavaScript',
+    tags: ['VS Code Extension', 'SVD', 'Debugging', 'ARM Cortex-M'],
+    icon: Wrench,
+    accent: 'amber',
+  },
 ];
+
+const experience = [
+  {
+    period: '2025 — Present',
+    location: 'Accra, Ghana',
+    role: 'Founder & CEO',
+    org: 'Verdiq Ltd',
+    current: true,
+    summary:
+      'Leading a hardware venture end to end — product definition, electronics and firmware architecture, supplier and manufacturing strategy, and fundraising. Verdiq designs and builds battery- and solar-powered agricultural equipment for small-scale African farmers.',
+  },
+  {
+    period: 'Oct 2024 — Aug 2025',
+    location: 'La Rioja, Spain (Remote)',
+    role: 'Java Software Engineer',
+    org: 'Bosonit',
+    summary:
+      'Extended the Appolow low-code platform with a modular cloud-storage layer spanning S3, Azure Blob and Google Cloud Storage, and integrated third-party authentication through Keycloak. Designed the abstraction so new providers could be added without touching platform code.',
+  },
+  {
+    period: 'May 2024 — Aug 2025',
+    location: 'Accra, Ghana',
+    role: 'Software Engineer II',
+    org: 'Turntabl Ghana Ltd',
+    summary:
+      'Contributed to FINOS open-source projects — Perspective and FDC3 — advancing interoperability standards for financial services. Worked across Rust, Java and C# on data visualisation and standards tooling.',
+  },
+  {
+    period: 'Jun 2023 — May 2024',
+    location: 'Accra, Ghana',
+    role: 'Software Engineer',
+    org: 'Hubtel Ltd',
+    summary:
+      'Scaled e-commerce APIs past 100,000 requests a day and cut response times by 25% with a Redis caching layer. Built company-wide .NET SDKs that removed roughly 40% of duplicated integration code, and mentored four junior engineers.',
+  },
+  {
+    period: 'Sep 2022 — May 2023',
+    location: 'Accra, Ghana',
+    role: 'Software Developer',
+    org: 'Innorik Ghana Ltd',
+    summary:
+      'Worked in a ten-person team on a US-based ERP platform in C# and .NET, applying N-tier separation and SOLID principles to improve reliability and make the codebase easier to extend.',
+  },
+];
+
+const education = [
+  {
+    period: '2025 — Present',
+    location: 'Berekuso, Ghana',
+    degree: 'MSc Mechatronics Engineering',
+    school: 'Ashesi University',
+    summary:
+      'Research at the intersection of embedded systems and machine learning — TinyML on resource-constrained microcontrollers, sensor instrumentation, and real-time control. Verdiq prototypes are developed alongside the coursework.',
+    highlights: ['TinyML & Edge AI', 'Embedded Instrumentation', 'Robotics & Control'],
+  },
+  {
+    period: '2018 — 2022',
+    location: 'Kumasi, Ghana',
+    degree: 'BSc Biomedical Engineering',
+    school: 'KNUST',
+    summary:
+      'A grounding in analog electronics, instrumentation and signal processing that still underpins the hardware work today.',
+    highlights: ['First Class Honours', "2× Provost's Award for Excellence"],
+  },
+];
+
+/* ------------------------------------------------------------------ *
+ *  CERTIFICATIONS
+ *  Flat list + group metadata. Counts, totals and the filter chips are
+ *  all derived, so adding a row here is the only edit needed.
+ *  Each id resolves at https://ude.my/<id>.
+ * ------------------------------------------------------------------ */
+
+/* Everything previously listed, plus the additions from the CV, grouped:
+   languages, software/tools, technologies, then data & cloud.
+   `icon` is a lucide fallback used when there is no brand logo, or if the
+   CDN image fails to load. */
+const skills: { name: string; logo?: string; icon?: Icon }[] = [
+  // Programming languages
+  { name: 'C', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/c/c-original.svg' },
+  { name: 'C++', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cplusplus/cplusplus-original.svg' },
+  { name: 'Python', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg' },
+  { name: 'Java', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg' },
+  { name: 'C#', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/csharp/csharp-original.svg' },
+  { name: 'SQL', icon: Database },
+  { name: 'Dart', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dart/dart-original.svg' },
+  // { name: 'Rust', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rust/rust-original.svg' },
+
+  // Software & tools
+  { name: 'MATLAB', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/matlab/matlab-original.svg' },
+  { name: 'Simulink', logo: 'custom-simulink' },
+  { name: 'KiCad', logo: 'https://cdn.simpleicons.org/kicad' },
+  // { name: 'EasyEDA', logo: 'https://cdn.simpleicons.org/easyeda/00A4E4' },
+  { name: 'Fusion 360', logo: 'https://cdn.simpleicons.org/autodesk/FF8200' },
+  { name: 'STM32CubeMX', icon: Cpu },
+  { name: 'STM32CubeIDE', icon: CircuitBoard },
+  { name: 'JetBrains IDEs', logo: 'https://cdn.simpleicons.org/jetbrains', icon: Braces },
+  { name: 'Docker', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg' },
+  { name: 'Git', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg' },
+
+  // Technologies
+  { name: 'Machine Learning', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tensorflow/tensorflow-original.svg' },
+  { name: 'Deep Learning', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/pytorch/pytorch-original.svg' },
+  { name: 'CMake', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/cmake/cmake-original.svg' },
+  { name: 'Makefile', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bash/bash-original.svg' },
+  { name: 'Spring Boot', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/spring/spring-original.svg' },
+  { name: '.NET', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dotnetcore/dotnetcore-original.svg' },
+  { name: 'ASP.NET', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/dotnetcore/dotnetcore-original.svg' },
+  { name: 'FastAPI', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/fastapi/fastapi-original.svg' },
+  { name: 'Flutter', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/flutter/flutter-original.svg' },
+  { name: 'Kafka', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/apachekafka/apachekafka-original.svg' },
+  { name: 'RabbitMQ', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/rabbitmq/rabbitmq-original.svg', icon: Radio },
+  { name: 'MQTT', logo: 'https://cdn.simpleicons.org/mqtt/660066', icon: Radio },
+
+  // Data & cloud
+  { name: 'PostgreSQL', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/postgresql/postgresql-original.svg' },
+  { name: 'MySQL', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg', icon: Database },
+  { name: 'MS SQL Server', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/microsoftsqlserver/microsoftsqlserver-plain.svg', icon: Database },
+  { name: 'Redis', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/redis/redis-original.svg' },
+  { name: 'Elasticsearch', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/elasticsearch/elasticsearch-original.svg' },
+  { name: 'Kibana', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/kibana/kibana-original.svg' },
+  { name: 'S3', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original.svg', icon: HardDrive },
+  { name: 'EC2', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original.svg', icon: Server },
+  { name: 'AWS IoT', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original.svg', icon: Radio },
+  { name: 'AWS', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original-wordmark.svg' },
+  { name: 'Azure', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/azure/azure-original.svg' },
+  { name: 'GCP', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/googlecloud/googlecloud-original.svg' },
+];
+
+/* ------------------------------------------------------------------ *
+ *  PAGE
+ * ------------------------------------------------------------------ */
+
+function SectionHeading({
+  eyebrow, title, blurb, tone = 'primary',
+}: { eyebrow: string; title: string; blurb: string; tone?: 'primary' | 'emerald' }) {
+  const toneClass =
+    tone === 'emerald'
+      ? 'border-emerald-500/30 text-emerald-600 bg-emerald-500/5'
+      : 'border-primary/30 text-primary bg-primary/5';
+  return (
+    <div className="text-center max-w-3xl mx-auto space-y-4">
+      <Badge variant="outline" className={`${toneClass} px-4 py-1.5 uppercase font-bold tracking-wider text-xs`}>
+        {eyebrow}
+      </Badge>
+      <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-balance">{title}</h2>
+      <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto text-pretty">{blurb}</p>
+    </div>
+  );
+}
+
+function TimelineCard({
+  period, location, title, subtitle, summary, chips, current,
+}: {
+  period: string; location: string; title: string; subtitle: string;
+  summary: string; chips?: string[]; current?: boolean;
+}) {
+  return (
+    <li className="relative group">
+      <span
+        className={`absolute -left-[31px] sm:-left-[47px] top-1.5 w-5 h-5 rounded-full bg-background border-4 transition-colors duration-300 z-10 ${
+          current ? 'border-emerald-500' : 'border-primary group-hover:border-emerald-500'
+        }`}
+      />
+      {current && (
+        <span className="absolute -left-[31px] sm:-left-[47px] top-1.5 w-5 h-5 rounded-full bg-emerald-500/40 animate-ping z-0" />
+      )}
+      <div className="space-y-2 p-6 rounded-2xl bg-gradient-to-br from-primary/[0.03] to-emerald-500/[0.015] border border-border/50 hover:border-primary/40 hover:shadow-md transition-all duration-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="font-extrabold text-primary flex items-center gap-1.5">
+            <Calendar className="h-4 w-4" /> {period}
+          </span>
+          <span className="text-muted-foreground flex items-center gap-1">
+            <MapPin className="h-4 w-4" /> {location}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">{title}</h3>
+          {current && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-600 ring-1 ring-emerald-500/20">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Current
+            </span>
+          )}
+        </div>
+        <h4 className="text-sm font-semibold text-muted-foreground">{subtitle}</h4>
+        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">{summary}</p>
+        {chips && chips.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-2">
+            {chips.map((chip) => (
+              <span
+                key={chip}
+                className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground ring-1 ring-border/60"
+              >
+                <Award className="h-3 w-3 text-amber-500" /> {chip}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
 
 export default function Home() {
   const { hash } = useLocation();
-  const [brokenLogos, setBrokenLogos] = useState<Record<string, true>>({});
 
+  // Arriving from another route with #section: scroll once the page is up.
   useEffect(() => {
     if (!hash) return;
     const el = document.getElementById(hash.slice(1));
     if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth' }));
   }, [hash]);
 
+  // Site is designed light-only for now.
+  useEffect(() => {
+    document.documentElement.classList.remove('dark');
+  }, []);
+
+  const [brokenLogos, setBrokenLogos] = useState<Record<string, true>>({});
+
   const renderLogo = (skill: { name: string; logo?: string; icon?: Icon }) => {
-    const { name, logo, icon: FallbackIcon = Layers } = skill;
+    const { name, logo, icon: FallbackIcon = Boxes } = skill;
+
     if (!logo || brokenLogos[name]) {
-      return <FallbackIcon className="h-[18px] w-[18px] shrink-0 text-muted-foreground" />;
+      return <FallbackIcon className="w-5 h-5 shrink-0 text-muted-foreground" />;
     }
+
     if (logo === 'custom-simulink') {
       return (
-        <svg className="h-[18px] w-[18px] shrink-0 text-[#E05B2B]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg className="w-5 h-5 text-[#E05B2B] shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect x="2" y="8" width="6" height="8" rx="1.5" stroke="currentColor" strokeWidth="2" fill="currentColor" fillOpacity="0.1" />
           <rect x="16" y="8" width="6" height="8" rx="1.5" stroke="currentColor" strokeWidth="2" fill="currentColor" fillOpacity="0.2" />
           <path d="M8 12H16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -82,502 +351,435 @@ export default function Home() {
         alt=""
         loading="lazy"
         decoding="async"
-        onError={() => setBrokenLogos((p) => ({ ...p, [name]: true }))}
-        className="h-[18px] w-[18px] shrink-0 object-contain"
+        onError={() => setBrokenLogos((prev) => ({ ...prev, [name]: true }))}
+        className="w-5 h-5 object-contain shrink-0"
       />
     );
   };
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="relative min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-white">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
       >
         Skip to content
       </a>
 
+      {/* Ambient background */}
+      <div className="floating-shapes z-0 pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div className="shape w-[300px] h-[300px] bg-primary rounded-full absolute top-[10%] left-[10%] opacity-[0.04] blur-3xl animate-float-slow" />
+        <div className="shape w-[250px] h-[250px] bg-emerald-500 rounded-[30%_70%_70%_30%/_30%_30%_70%_70%] absolute top-[60%] right-[10%] opacity-[0.04] blur-3xl animate-float-medium" />
+        <div className="shape w-[280px] h-[280px] bg-amber-500 rounded-[63%_37%_54%_46%/_55%_48%_52%_45%] absolute bottom-[10%] left-[30%] opacity-[0.03] blur-3xl animate-float-slow" />
+      </div>
+
       <SiteHeader />
 
-      <main id="main">
-        {/* ============================================================ HERO */}
-        <section className="relative overflow-hidden pb-8 pt-10 sm:pt-14">
-          <div className={WRAP}>
-            {/* oversized ghost wordmark, on its own band above the row */}
-            <p
-              aria-hidden="true"
-              className="ghost-name whitespace-nowrap text-center text-[10.5vw] lg:text-[8.5rem]"
-            >
-              Matthew Oduamafu
-            </p>
+      <main id="main" className="max-w-7xl mx-auto px-6 py-12 relative z-10 space-y-28 sm:space-y-32">
 
-            <div className="mt-10 grid items-start gap-8 lg:mt-14 lg:grid-cols-[1.25fr_2fr_1.55fr] lg:gap-7">
-              {/* portrait — first on small screens */}
-              <div className="order-1 lg:order-2">
-                <div className="relative mx-auto w-full max-w-[470px]">
-                  <img
-                    src="/img/matthew-cutout.webp"
-                    srcSet="/img/matthew-cutout.webp 480w, /img/matthew-cutout@2x.webp 960w"
-                    sizes="(min-width:1024px) 470px, 88vw"
-                    width={960}
-                    height={960}
-                    alt="Portrait of Matthew Oduamafu"
-                    fetchPriority="high"
-                    className="relative w-full object-contain [mask-image:linear-gradient(to_bottom,#000_86%,transparent_100%)]"
-                  />
+        {/* ---------------------------------------------------------- HERO */}
+        <section className="min-h-[calc(100vh-80px)] flex flex-col justify-center py-8 gap-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center w-full">
+            <div className="order-2 lg:order-1 lg:col-span-7 space-y-7 animate-slide-in-left">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/[0.06] px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-700">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
+                Open to research collaboration, consulting & investor conversations
+              </span>
+
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-black tracking-tight leading-[1.08] text-balance">
+                I build systems that run from{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-emerald-500">
+                  silicon to cloud
+                </span>
+              </h1>
+
+              <p className="text-base sm:text-lg font-semibold text-muted-foreground border-l-4 border-emerald-500 pl-4 leading-relaxed">
+                MSc Mechatronics Engineer · Software &amp; Hardware Engineer
+                <br className="hidden sm:block" />
+                <span className="sm:hidden"> · </span>Founder &amp; CEO, Verdiq Ltd
+              </p>
+
+              <p className="text-base sm:text-lg text-muted-foreground/90 max-w-2xl leading-relaxed text-pretty">
+                I&rsquo;m Matthew Oduamafu. I design the boards, write the firmware that runs on them,
+                and build the backend services they talk to. Four years shipping production software
+                across e-commerce and enterprise systems, now aimed at embedded intelligence &mdash; as
+                an MSc Mechatronics Engineer at Ashesi University, and as founder of a hardware
+                company building for African farmers.
+              </p>
+
+              <dl className="grid grid-cols-3 gap-6 sm:gap-8 max-w-lg pt-2">
+                <div className="space-y-1">
+                  <dd className="text-3xl sm:text-4xl font-extrabold text-primary">4+</dd>
+                  <dt className="text-xs sm:text-sm text-muted-foreground font-medium uppercase tracking-wider">Years in production</dt>
                 </div>
-              </div>
-
-              {/* left card */}
-              <div className="order-2 lg:order-1 lg:pt-10">
-                <div className="rounded-[22px] bg-surface p-6">
-                  <h2 className="font-heading text-[22px] font-semibold leading-[1.2] text-ink">
-                    Let's Build Something
-                    <br />
-                    <span className="text-primary">That Actually Ships</span>
-                  </h2>
-                  <p className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">
-                    Boards, firmware and the services behind them. Tell me what you're
-                    making and I'll tell you honestly whether I can help.
-                  </p>
-                  <div className="mt-5">
-                    <Pill to="/#contact">Start a Conversation</Pill>
-                  </div>
+                <div className="space-y-1">
+                  <dd className="text-3xl sm:text-4xl font-extrabold text-emerald-500">100K+</dd>
+                  <dt className="text-xs sm:text-sm text-muted-foreground font-medium uppercase tracking-wider">Daily API requests</dt>
                 </div>
-              </div>
-
-              {/* right pitch */}
-              <div className="order-3 lg:pt-10">
-                <h1 className="font-heading text-[26px] font-semibold leading-[1.18] text-ink sm:text-[30px]">
-                  Engineering That Runs From
-                  <br />
-                  <span className="text-primary">Silicon to Cloud</span>
-                </h1>
-                <p className="mt-4 text-[13.5px] leading-relaxed text-muted-foreground">
-                  I design the boards, write the <b className="font-semibold text-ink">firmware</b> that
-                  runs on them, and build the backend services they talk to. Four years shipping
-                  production software, now aimed at <b className="font-semibold text-ink">embedded intelligence</b>{' '}
-                  — as an MSc Mechatronics researcher and the founder of a hardware company.
-                </p>
-
-                <div className="mt-7">
-                  <p className="flex items-baseline gap-1.5 font-heading text-[30px] font-semibold text-primary">
-                    <TrendingUp className="h-5 w-5" /> 100K+
-                  </p>
-                  <Squiggle className="mt-0.5 h-3 w-[180px] text-primary/70" />
-                  <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-                    Daily API requests served in production
-                  </p>
+                <div className="space-y-1">
+                  <dd className="text-3xl sm:text-4xl font-extrabold text-amber-500">{projects.length}</dd>
+                  <dt className="text-xs sm:text-sm text-muted-foreground font-medium uppercase tracking-wider">Open-source projects</dt>
                 </div>
+              </dl>
+
+              <div className="flex flex-wrap gap-4 pt-2">
+                <Button render={<a href="#projects" />} size="lg" className="rounded-xl px-8 font-bold gap-2 shadow-lg shadow-primary/25 hover:shadow-primary/35 transition-all duration-300">
+                  View Projects <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button render={<a href={VERDIQ_URL} target="_blank" rel="noopener noreferrer" />} variant="outline" size="lg" className="rounded-xl px-8 font-bold border-border/80 hover:bg-muted gap-2">
+                  Visit Verdiq <ExternalLink className="h-4 w-4" />
+                </Button>
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* ===================================================== TOOLS STRIP */}
-        <section className="py-10">
-          <div className={WRAP}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              Tools &amp; technologies I work with
-            </p>
-          </div>
-          <div className="relative mt-5 overflow-hidden py-1">
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-white to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-white to-transparent" />
-            <div className="animate-marquee flex items-center gap-3">
-              {[...skills, ...skills].map((skill, i) => (
-                <div
-                  key={`s-${i}`}
-                  aria-hidden={i >= skills.length}
-                  className="flex shrink-0 items-center gap-2.5 rounded-full bg-surface px-4 py-2"
-                >
-                  {renderLogo(skill)}
-                  <span className="text-[12.5px] font-medium text-ink/80">{skill.name}</span>
+            {/* Portrait */}
+            <div className="order-1 lg:order-2 lg:col-span-5 flex justify-center relative animate-slide-in-right pt-4 lg:pt-0">
+              <div className="relative w-full max-w-[420px] aspect-[4/5] rounded-[30px]">
+                <div className="absolute -inset-4 bg-gradient-to-tr from-primary to-emerald-500 rounded-[34px] opacity-20 blur-xl animate-pulse-slow -z-10" aria-hidden="true" />
+                <div className="w-full h-full rounded-[30px] overflow-hidden border-2 border-border shadow-2xl relative z-10 bg-muted">
+                  <picture>
+                    <source
+                      type="image/webp"
+                      srcSet="/img/matthew-portrait.webp 420w, /img/matthew-portrait@2x.webp 840w"
+                      sizes="(min-width: 1024px) 420px, 85vw"
+                    />
+                    <img
+                      src="/img/matthew-portrait.jpg"
+                      srcSet="/img/matthew-portrait.jpg 420w, /img/matthew-portrait@2x.jpg 840w"
+                      sizes="(min-width: 1024px) 420px, 85vw"
+                      width={840}
+                      height={1050}
+                      alt="Portrait of Matthew Oduamafu"
+                      fetchPriority="high"
+                      className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                    />
+                  </picture>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
 
-        {/* ===================================================== FOCUS BAND */}
-        <section className="py-12 sm:py-16">
-          <div className={WRAP}>
-            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-              <div className="overflow-hidden rounded-[26px] bg-surface">
-                <picture>
-                  <source
-                    type="image/webp"
-                    srcSet="/img/verdiq-weeder.webp 640w, /img/verdiq-weeder@2x.webp 1280w"
-                    sizes="(min-width:1024px) 560px, 90vw"
-                  />
-                  <img
-                    src="/img/verdiq-weeder.webp"
-                    width={1280}
-                    height={854}
-                    loading="lazy"
-                    decoding="async"
-                    alt="Concept render of the Verdiq battery-powered handheld weeder"
-                    className="h-full w-full object-cover"
-                  />
-                </picture>
-              </div>
-
-              <div>
-                <h2 className="max-w-[18ch] font-heading text-[26px] font-semibold leading-[1.22] text-ink sm:text-[32px]">
-                  If you're building <Marked>hardware</Marked> for the real world,
-                  I've been there.
-                </h2>
-                <p className="mt-5 max-w-[46ch] text-[14px] leading-relaxed text-muted-foreground">
-                  Dust, heat, a hard cost ceiling and a charger that may be hours away —
-                  those are the constraints I design against. Schematic, board layout, power
-                  budget, firmware, then the services behind it. The render is a Verdiq
-                  concept: my own venture, and where most of that learning happens.
-                </p>
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <Pill href={VERDIQ_URL}>Visit Verdiq</Pill>
-                  <Pill to="/#projects" variant="outline">
-                    See the engineering
-                  </Pill>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ===================================================== DID YOU KNOW */}
-        <section className="py-12 sm:py-16">
-          <div className={WRAP}>
-            <SectionLabel>Did you know?</SectionLabel>
-            <h2 className="mt-4 max-w-[22ch] font-heading text-[26px] font-semibold leading-[1.2] text-ink sm:text-[32px]">
-              Numbers from the work, not from a brochure
-            </h2>
-
-            <div className="mt-9 grid gap-5 md:grid-cols-3">
-              {facts.map(({ icon: Ico, body }, i) => (
-                <div key={i} className="rounded-[22px] bg-surface p-6">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white">
-                    <Ico className="h-[18px] w-[18px]" />
+                <div className="absolute -top-4 -right-4 bg-card border border-border shadow-xl rounded-2xl p-4 max-w-[210px] flex items-start gap-3 animate-float-slow z-20">
+                  <span className="bg-primary/10 text-primary p-2 rounded-xl">
+                    <GraduationCap className="h-5 w-5" />
                   </span>
-                  <p className="mt-4 text-[13.5px] leading-relaxed text-muted-foreground">{body}</p>
+                  <span>
+                    <span className="block text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Currently pursuing</span>
+                    <span className="block text-sm font-bold text-primary">MSc Mechatronics</span>
+                  </span>
                 </div>
-              ))}
+
+                <div className="absolute -bottom-4 -left-4 bg-card border border-border shadow-xl rounded-2xl p-4 max-w-[210px] flex items-start gap-3 animate-float-medium z-20">
+                  <span className="bg-emerald-500/10 text-emerald-500 p-2 rounded-xl">
+                    <Rocket className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Founder &amp; CEO</span>
+                    <span className="block text-sm font-bold text-emerald-500">Verdiq Ltd</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Skills marquee */}
+          <div className="w-full pt-8 border-t border-border/40 space-y-4">
+            <h2 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-muted-foreground/80">
+              Tools &amp; technologies I work with
+            </h2>
+            <div className="relative w-full overflow-hidden py-1.5">
+              <div className="absolute left-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
+              <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
+              <div className="animate-marquee flex gap-6 items-center">
+                {[...skills, ...skills].map((skill, index) => (
+                  <div
+                    key={`skill-${index}`}
+                    aria-hidden={index >= skills.length}
+                    className="flex items-center gap-3 px-5 py-2.5 bg-card/40 backdrop-blur-sm hover:bg-card border border-border/40 hover:border-primary/30 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md cursor-default shrink-0"
+                  >
+                    {renderLogo(skill)}
+                    <span className="font-bold text-sm tracking-wide text-foreground/85">{skill.name}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ======================================================= WHAT I DO */}
-        <section id="about" className="scroll-mt-24 py-12 sm:py-16">
-          <div className={WRAP}>
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <SectionLabel>What I Do</SectionLabel>
-                <h2 className="mt-4 max-w-[26ch] font-heading text-[26px] font-semibold leading-[1.2] text-ink sm:text-[32px]">
-                  Four disciplines, one stack — from the schematic up
-                </h2>
-              </div>
-              <DoodleArrow className="hidden h-10 w-24 text-primary/50 lg:block" />
-            </div>
+        {/* --------------------------------------------------------- ABOUT */}
+        <section id="about" className="scroll-mt-28 space-y-12">
+          <SectionHeading
+            eyebrow="What I Do"
+            tone="emerald"
+            title="From Board Bring-Up to Production Backend"
+            blurb="Most engineers pick a side of the hardware–software line. I work across it — the PCB, the firmware on it, and the cloud it reports to."
+          />
 
-            <div className="mt-9 grid gap-5 sm:grid-cols-2">
-              {disciplines.map(({ icon: Ico, accent, title, body, stack }) => {
-                const a = accents[accent];
-                return (
-                  <div key={title} className="rounded-[22px] bg-surface p-7">
-                    <span className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white ${a.icon}`}>
-                      <Ico className="h-5 w-5" />
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+            {disciplines.map(({ icon: DisciplineIcon, accent, title, body, stack }) => {
+              const a = accents[accent];
+              return (
+                <Card
+                  key={title}
+                  className={`group/card relative overflow-hidden rounded-2xl bg-card/60 backdrop-blur-sm ring-1 ring-border/70 ${a.ring} hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300`}
+                >
+                  <span className={`absolute top-0 left-0 h-[3px] w-full bg-gradient-to-r ${a.bar} to-transparent`} aria-hidden="true" />
+                  <CardHeader className="space-y-4">
+                    <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${a.icon}`}>
+                      <DisciplineIcon className="h-5 w-5" />
                     </span>
-                    <h3 className="mt-5 font-heading text-[17px] font-semibold text-ink">{title}</h3>
-                    <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted-foreground">{body}</p>
-                    <ul className="mt-5 flex flex-wrap gap-2">
-                      {stack.map((s) => (
-                        <li
-                          key={s}
-                          className="rounded-full bg-white px-3 py-1 text-[11.5px] font-medium text-ink/70"
-                        >
-                          {s}
+                    <CardTitle className={`text-lg font-bold tracking-tight transition-colors ${a.title}`}>
+                      {title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-muted-foreground leading-relaxed text-sm text-pretty">{body}</p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {stack.map((item) => (
+                        <li key={item} className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${a.chip}`}>
+                          {item}
                         </li>
                       ))}
                     </ul>
-                  </div>
-                );
-              })}
-            </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </section>
 
-        {/* ======================================================== PROJECTS */}
-        <section id="projects" className="scroll-mt-24 py-12 sm:py-16">
-          <div className={WRAP}>
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <SectionLabel>Selected Work</SectionLabel>
-                <h2 className="mt-4 max-w-[24ch] font-heading text-[26px] font-semibold leading-[1.2] text-ink sm:text-[32px]">
-                  Open-source projects you can read line by line
-                </h2>
-              </div>
-              <Pill href={GITHUB_URL} variant="outline">
-                All repositories
-              </Pill>
-            </div>
+        {/* ------------------------------------------------------ PROJECTS */}
+        <section id="projects" className="scroll-mt-28 space-y-12">
+          <SectionHeading
+            eyebrow="Open Source"
+            title="Selected Projects"
+            blurb="Drivers, boards and tooling I've built and published. A running selection — more lands here as it ships."
+          />
 
-            <div className="mt-9 grid gap-5 sm:grid-cols-2">
-              {projects.map(({ title, domain, blurb, repo, language, tags, icon: Ico, accent }) => {
-                const a = accents[accent];
-                return (
-                  <a
-                    key={title}
-                    href={repo}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="group flex flex-col rounded-[22px] bg-surface p-7 transition-colors hover:bg-[#e9ecef]"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <span className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white ${a.icon}`}>
-                        <Ico className="h-5 w-5" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {projects.map(({ title, domain, blurb, repo, language, tags, icon: ProjectIcon, accent }) => {
+              const a = accents[accent];
+              return (
+                <Card
+                  key={title}
+                  className={`group/card relative overflow-hidden rounded-2xl bg-card ring-1 ring-border/70 ${a.ring} hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col`}
+                >
+                  <span className={`absolute top-0 left-0 h-[3px] w-full bg-gradient-to-r ${a.bar} to-transparent`} aria-hidden="true" />
+                  <CardHeader className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${a.icon}`}>
+                        <ProjectIcon className="h-5 w-5" />
                       </span>
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink transition-colors group-hover:bg-primary group-hover:text-white">
-                        <ArrowUpRight className="h-4 w-4" />
+                      <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground ring-1 ring-border/60">
+                        {domain}
                       </span>
                     </div>
-                    <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                      {domain} · {language}
-                    </p>
-                    <h3 className="mt-1.5 font-heading text-[17px] font-semibold text-ink">{title}</h3>
-                    <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted-foreground">{blurb}</p>
-                    <ul className="mt-5 flex flex-wrap gap-2">
-                      {tags.map((t) => (
-                        <li key={t} className="rounded-full bg-white px-3 py-1 text-[11.5px] font-medium text-ink/70">
-                          {t}
+                    <CardTitle className={`text-lg sm:text-xl font-bold tracking-tight transition-colors ${a.title}`}>
+                      {title}
+                    </CardTitle>
+                  </CardHeader>
+
+                  <CardContent className="flex-1 space-y-4">
+                    <p className="text-muted-foreground leading-relaxed text-sm text-pretty">{blurb}</p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {tags.map((tag) => (
+                        <li key={tag} className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${a.chip}`}>
+                          {tag}
                         </li>
                       ))}
                     </ul>
-                  </a>
-                );
-              })}
-            </div>
+                  </CardContent>
+
+                  <CardFooter className="justify-between gap-3">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                      <span className={`h-2.5 w-2.5 rounded-full ${a.dot}`} aria-hidden="true" />
+                      {language}
+                    </span>
+                    <a
+                      href={repo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground/80 hover:text-primary transition-colors"
+                    >
+                      <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.5 2.87 8.32 6.84 9.66.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.2-1.11-1.52-1.11-1.52-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.56 2.35 1.11 2.92.85.09-.67.35-1.11.63-1.37-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.74 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.3c.85 0 1.7.12 2.5.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.43.2 2.48.1 2.74.64.72 1.03 1.63 1.03 2.75 0 3.95-2.33 4.82-4.56 5.07.36.32.68.95.68 1.92 0 1.39-.01 2.5-.01 2.84 0 .27.18.6.69.49A10.19 10.19 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
+                      </svg>
+                      View repository
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </CardFooter>
+                </Card>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2 text-center">
+            <p className="text-sm text-muted-foreground">
+              More projects are on the way as they reach a state worth sharing.
+            </p>
+            <Button
+              render={<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" />}
+              variant="outline"
+              size="lg"
+              className="rounded-xl px-6 font-bold gap-2 border-border/80 hover:bg-muted"
+            >
+              All repositories on GitHub <ArrowUpRight className="h-4 w-4" />
+            </Button>
           </div>
         </section>
 
-        {/* ====================================================== EXPERIENCE */}
-        <section id="experience" className="scroll-mt-24 py-12 sm:py-16">
-          <div className={WRAP}>
-            <SectionLabel>Experience</SectionLabel>
-            <h2 className="mt-4 max-w-[24ch] font-heading text-[26px] font-semibold leading-[1.2] text-ink sm:text-[32px]">
-              Four years of production software, now pointed at hardware
+        {/* ---------------------------------------------------- EXPERIENCE */}
+        <section id="experience" className="scroll-mt-28 space-y-12">
+          <SectionHeading
+            eyebrow="Experience"
+            title="Professional Journey"
+            blurb="Enterprise backends, open-source standards work, and now building a hardware company from the ground up."
+          />
+          <ol className="relative border-l-2 border-border/80 pl-6 sm:pl-10 space-y-10 max-w-4xl mx-auto">
+            {experience.map((item) => (
+              <TimelineCard
+                key={`${item.org}-${item.period}`}
+                period={item.period}
+                location={item.location}
+                title={item.role}
+                subtitle={item.org}
+                summary={item.summary}
+                current={item.current}
+              />
+            ))}
+          </ol>
+        </section>
+
+        {/* ----------------------------------------------------- EDUCATION */}
+        <section id="education" className="scroll-mt-28 space-y-12">
+          <SectionHeading
+            eyebrow="Education"
+            tone="emerald"
+            title="Academic Foundation"
+            blurb="Biomedical engineering gave me the analog and instrumentation grounding; mechatronics is where it meets control, robotics and embedded intelligence."
+          />
+          <ol className="relative border-l-2 border-border/80 pl-6 sm:pl-10 space-y-10 max-w-4xl mx-auto">
+            {education.map((item) => (
+              <TimelineCard
+                key={item.degree}
+                period={item.period}
+                location={item.location}
+                title={item.degree}
+                subtitle={item.school}
+                summary={item.summary}
+                chips={item.highlights}
+              />
+            ))}
+          </ol>
+        </section>
+
+        {/* -------------------------------------------------------- VERDIQ */}
+        <section
+          id="verdiq"
+          className="scroll-mt-28 border border-border/50 bg-gradient-to-br from-primary/[0.03] via-background to-emerald-500/[0.04] rounded-[30px] p-8 sm:p-12 lg:p-16 relative overflow-hidden"
+        >
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-radial from-primary/[0.04] to-transparent opacity-70 pointer-events-none -z-10" aria-hidden="true" />
+
+          <div className="max-w-3xl mx-auto text-center space-y-6">
+            <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 bg-emerald-500/5 px-4 py-1.5 uppercase font-bold tracking-wider text-xs mx-auto">
+              The Venture
+            </Badge>
+
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-[0.15em] bg-clip-text text-transparent bg-gradient-to-r from-primary to-emerald-500">
+              VERDIQ
             </h2>
 
-            <ol className="mt-9 space-y-4">
-              {experience.map((job) => (
-                <li
-                  key={`${job.org}-${job.period}`}
-                  className="rounded-[22px] bg-surface p-7 md:grid md:grid-cols-12 md:gap-8"
-                >
-                  <div className="md:col-span-4">
-                    <p className="flex items-center gap-2 text-[12px] font-semibold text-primary">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {job.period}
-                      {job.current && (
-                        <span className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                          Now
-                        </span>
-                      )}
-                    </p>
-                    <h3 className="mt-2.5 font-heading text-[17px] font-semibold text-ink">{job.role}</h3>
-                    <p className="mt-1 text-[13.5px] font-medium text-ink/70">{job.org}</p>
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {job.location}
-                    </p>
-                  </div>
-                  <p className="mt-4 text-[13.5px] leading-relaxed text-muted-foreground md:col-span-8 md:mt-0">
-                    {job.summary}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <p className="text-lg sm:text-xl font-bold text-muted-foreground italic">
+              &ldquo;Smart Tools for Smarter Farming&rdquo;
+            </p>
+
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed text-pretty">
+              Verdiq designs and manufactures battery- and solar-powered agricultural equipment
+              for small-scale African farmers &mdash; built around off-grid power, local
+              repairability, and pricing that works for young farmers. I lead the company as
+              Founder &amp; CEO, setting product direction, architecting the electronics and
+              firmware, and building the manufacturing and go-to-market path from Accra.
+            </p>
+
+            <p className="text-sm sm:text-base text-muted-foreground/80 leading-relaxed text-pretty">
+              Every product starts with field research in Ghana. The engineering spans power
+              electronics and battery management, embedded control, IoT connectivity and the cloud
+              services behind it &mdash; the same silicon-to-cloud span as the rest of my work,
+              pointed at a single industry.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto pt-10">
+            {[
+              { icon: Building2, label: 'My role', value: 'Founder & CEO' },
+              { icon: Layers, label: 'Engineering', value: 'Hardware · Firmware · Cloud' },
+              { icon: Sprout, label: 'Based in', value: 'Accra, Ghana' },
+            ].map(({ icon: TileIcon, label, value }) => (
+              <div
+                key={label}
+                className="rounded-2xl border border-border/60 bg-background/80 px-5 py-5 text-center space-y-2 shadow-sm"
+              >
+                <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                  <TileIcon className="h-4 w-4" />
+                </span>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{label}</div>
+                <div className="text-sm font-bold text-foreground">{value}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col items-center gap-3 pt-10">
+            <Button
+              render={<a href={VERDIQ_URL} target="_blank" rel="noopener noreferrer" />}
+              size="lg"
+              className="rounded-xl px-8 h-11 text-base font-bold gap-2 shadow-lg shadow-emerald-500/20 bg-gradient-to-r from-primary to-emerald-500 hover:opacity-90"
+            >
+              Visit the Verdiq site <ExternalLink className="h-4 w-4" />
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Products, specifications and availability live on the Verdiq site.
+            </p>
           </div>
         </section>
 
-        {/* ======================================================= EDUCATION */}
-        <section id="education" className="scroll-mt-24 py-12 sm:py-16">
-          <div className={WRAP}>
-            <SectionLabel>Education</SectionLabel>
-            <h2 className="mt-4 max-w-[24ch] font-heading text-[26px] font-semibold leading-[1.2] text-ink sm:text-[32px]">
-              Biomedical foundations, mechatronics research
-            </h2>
+        {/* ------------------------------------------------------- CONTACT */}
+        <section id="contact" className="scroll-mt-28 py-14 px-6 sm:px-12 bg-muted/40 border border-border/60 rounded-[30px] space-y-10">
+          <SectionHeading
+            eyebrow="Get in Touch"
+            title="Let's Build Something Worth Shipping"
+            blurb="Open to research collaborations, embedded and backend consulting, and conversations with investors and partners building for African markets."
+          />
 
-            <div className="mt-9 grid gap-5 md:grid-cols-2">
-              {education.map((ed) => (
-                <div key={ed.degree} className="rounded-[22px] bg-surface p-7">
-                  <p className="flex items-center gap-2 text-[12px] font-semibold text-primary">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {ed.period}
-                  </p>
-                  <h3 className="mt-2.5 font-heading text-[17px] font-semibold text-ink">{ed.degree}</h3>
-                  <p className="mt-1 text-[13.5px] font-medium text-ink/70">{ed.school}</p>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {ed.location}
-                  </p>
-                  <p className="mt-4 text-[13.5px] leading-relaxed text-muted-foreground">{ed.summary}</p>
-                  <ul className="mt-5 flex flex-wrap gap-2">
-                    {ed.highlights.map((h) => (
-                      <li key={h} className="rounded-full bg-white px-3 py-1 text-[11.5px] font-medium text-ink/70">
-                        {h}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+          <div className="flex flex-col sm:flex-row flex-wrap justify-center items-center gap-4 max-w-4xl mx-auto">
+            {[
+              { href: 'mailto:matthew.oduamafu@ashesi.edu.gh', icon: Mail, label: 'matthew.oduamafu@ashesi.edu.gh' },
+              { href: 'mailto:matthewoduamafu@gmail.com', icon: Mail, label: 'matthewoduamafu@gmail.com' },
+              { href: 'tel:+233552235521', icon: Phone, label: '+233 55 223 5521' },
+            ].map(({ href, icon: ContactIcon, label }) => (
+              <a
+                key={href}
+                href={href}
+                className="w-full sm:w-auto flex items-center justify-center gap-3 px-6 py-4 rounded-full bg-card hover:bg-primary hover:text-white border border-border hover:border-primary shadow-sm hover:shadow-lg transition-all duration-300 font-medium group hover:-translate-y-1 text-sm text-center"
+              >
+                <ContactIcon className="h-5 w-5 text-primary group-hover:text-white transition-colors" />
+                <span>{label}</span>
+              </a>
+            ))}
           </div>
-        </section>
 
-        {/* ================================================== CERTIFICATIONS */}
-        <section className="py-12 sm:py-16">
-          <div className={WRAP}>
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
-              <div className="lg:col-span-5">
-                <SectionLabel>Certifications</SectionLabel>
-                <h2 className="mt-4 font-heading text-[26px] font-semibold leading-[1.2] text-ink sm:text-[32px]">
-                  <span className="text-primary">{certificates.length}</span> certificates, and the
-                  proof behind each one
-                </h2>
-                <p className="mt-4 max-w-[42ch] text-[13.5px] leading-relaxed text-muted-foreground">
-                  The coursework behind the embedded, hardware and backend work — every
-                  certificate viewable in full, with a link straight to its verification page.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {certGroups.map((g) => {
-                    const n = certificates.filter((c) => c.group === g.key).length;
-                    return (
-                      <span
-                        key={g.key}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-[11.5px] font-medium text-ink/70"
-                      >
-                        <g.icon className={`h-3.5 w-3.5 ${accents[g.accent].icon}`} />
-                        {g.key}
-                        <span className="text-muted-foreground">{n}</span>
-                      </span>
-                    );
-                  })}
-                </div>
-                <div className="mt-7">
-                  <Pill to="/certificates">
-                    <Award className="mr-1.5 h-4 w-4" />
-                    Browse all certificates
-                  </Pill>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7">
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  {featuredCerts.map((id) => {
-                    const cert = certificates.find((c) => c.id === id);
-                    if (!cert) return null;
-                    return (
-                      <Link
-                        key={id}
-                        to="/certificates"
-                        title={cert.title}
-                        className="group overflow-hidden rounded-[18px] bg-surface ring-1 ring-border transition-shadow hover:shadow-lg"
-                      >
-                        <img
-                          src={`/certificates/thumb/${id}.webp`}
-                          alt={cert.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                      </Link>
-                    );
-                  })}
-                  <Link
-                    to="/certificates"
-                    className="group flex aspect-[4/3] flex-col items-center justify-center rounded-[18px] bg-surface text-center transition-colors hover:bg-[#e9ecef]"
-                  >
-                    <span className="font-heading text-[30px] font-semibold text-primary">
-                      +{certificates.length - featuredCerts.length}
-                    </span>
-                    <span className="mt-1 text-[12.5px] font-medium text-ink/70">more certificates</span>
-                    <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink transition-colors group-hover:bg-primary group-hover:text-white">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ======================================================= CASE STUDY */}
-        <section id="verdiq" className="scroll-mt-24 py-12 sm:py-16">
-          <div className={WRAP}>
-            <div className="rounded-[28px] bg-ink px-7 py-10 text-white sm:px-12 sm:py-14">
-              <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
-                <div className="lg:col-span-6">
-                  <p className="bracket-label text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
-                    Case Study
-                  </p>
-                  <h2 className="mt-4 font-heading text-[26px] font-semibold leading-[1.2] sm:text-[32px]">
-                    <Sprout className="mb-1 inline h-7 w-7 text-primary" /> Verdiq — building the
-                    machines, and the service around them
-                  </h2>
-                  <p className="mt-5 max-w-[48ch] text-[13.5px] leading-relaxed text-white/70">
-                    I founded Verdiq to put affordable, battery- and solar-powered equipment in the
-                    hands of small-scale African farmers. Field research with farmers reshaped the
-                    plan: lead with an operator-led farm service and live demonstrations rather than
-                    selling machines cold. Five products are mapped out; the first two are the ones
-                    farmers can see working in their own fields.
-                  </p>
-                  <div className="mt-7 flex flex-wrap gap-3">
-                    <Pill href={VERDIQ_URL}>Visit Verdiq</Pill>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-6">
-                  <dl className="grid gap-4 sm:grid-cols-2">
-                    {[
-                      { k: 'My role', v: 'Founder & CEO — product, electronics, firmware, manufacturing strategy' },
-                      { k: 'Hardware', v: 'Battery and solar powertrains, custom PCBs, embedded control' },
-                      { k: 'Approach', v: 'Demonstration-first: a farm service the equipment proves itself through' },
-                      { k: 'Pipeline', v: 'Five products defined, two in active development' },
-                    ].map(({ k, v }) => (
-                      <div key={k} className="rounded-[18px] bg-white/[0.06] p-5">
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">{k}</dt>
-                        <dd className="mt-2 text-[13px] leading-relaxed text-white/75">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================= CONTACT */}
-        <section id="contact" className="scroll-mt-24 pb-20 pt-12 sm:pt-16">
-          <div className={WRAP}>
-            <div className="rounded-[28px] bg-surface px-7 py-12 text-center sm:px-12 sm:py-16">
-              <SectionLabel className="justify-center">Follow the work</SectionLabel>
-              <h2 className="mx-auto mt-4 max-w-[30ch] font-heading text-[27px] font-semibold leading-[1.18] text-ink sm:text-[36px]">
-                Got a board, a firmware problem, or a venture that needs both?
-              </h2>
-              <p className="mx-auto mt-4 max-w-[52ch] text-[13.5px] leading-relaxed text-muted-foreground">
-                New repositories and Verdiq progress land on GitHub and LinkedIn first. For
-                collaborations, research or hardware work, email is the fastest route.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Pill href="mailto:mattoduamafu@gmail.com">Email me</Pill>
-                <Pill href={GITHUB_URL} variant="outline">
-                  GitHub
-                </Pill>
-                <Pill href={LINKEDIN_URL} variant="outline">
-                  LinkedIn
-                </Pill>
-              </div>
-            </div>
+          <div className="flex flex-wrap justify-center items-center gap-4 pt-6 border-t border-border/50 max-w-md mx-auto">
+            <Button render={<a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" />} variant="outline" size="lg" className="rounded-full px-6 gap-2 border-border/80 hover:bg-background font-bold">
+              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4 9h3v11H4V9Zm5 0h2.88v1.5h.04c.4-.75 1.38-1.54 2.85-1.54 3.05 0 3.61 2 3.61 4.6V20h-3v-5.27c0-1.26-.02-2.88-1.75-2.88-1.76 0-2.03 1.38-2.03 2.79V20H9V9Z" />
+              </svg>
+              LinkedIn
+            </Button>
+            <Button render={<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" />} variant="outline" size="lg" className="rounded-full px-6 gap-2 border-border/80 hover:bg-background font-bold">
+              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.5 2.87 8.32 6.84 9.66.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.2-1.11-1.52-1.11-1.52-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.56 2.35 1.11 2.92.85.09-.67.35-1.11.63-1.37-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.74 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.3c.85 0 1.7.12 2.5.35 1.9-1.33 2.74-1.05 2.74-1.05.55 1.43.2 2.48.1 2.74.64.72 1.03 1.63 1.03 2.75 0 3.95-2.33 4.82-4.56 5.07.36.32.68.95.68 1.92 0 1.39-.01 2.5-.01 2.84 0 .27.18.6.69.49A10.19 10.19 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
+              </svg>
+              GitHub
+            </Button>
           </div>
         </section>
       </main>
